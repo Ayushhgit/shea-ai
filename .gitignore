@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# Environment
+.env
+.venv/
+.uv/
+
+# IDE
+.vscode/
+.idea/
+
+# Next.js
+.next/
+out/
+
+# ChromaDB
+chroma_db/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Gemini
+.gemini/
