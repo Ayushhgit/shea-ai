@@ -11,6 +11,7 @@ logger = logging.getLogger("shea.agent.critic")
 # ── Thresholds ───────────────────────────────────────────────────────
 MIN_RESPONSE_RATE = 0.10
 MAX_NO_SHOW_RATE = 0.40
+MAX_BOUNCE_RATE = 0.30
 MIN_INTERVIEWS = 1
 
 
@@ -22,6 +23,8 @@ class CriticAgent:
         response_rate = metrics.get("response_rate", 0)
         no_show_rate = metrics.get("no_show_rate", 0)
         interviews = metrics.get("interviews_scheduled", 0)
+        bounce_rate = metrics.get("bounce_rate", 0)
+        open_rate = metrics.get("open_rate", 0)
 
         # ── Deterministic checks first (fast, reliable) ──────────
         failure_signals: list[str] = []
@@ -29,6 +32,10 @@ class CriticAgent:
             failure_signals.append(f"Low response rate ({response_rate:.0%} < {MIN_RESPONSE_RATE:.0%})")
         if no_show_rate > MAX_NO_SHOW_RATE:
             failure_signals.append(f"High no-show rate ({no_show_rate:.0%} > {MAX_NO_SHOW_RATE:.0%})")
+        if bounce_rate > MAX_BOUNCE_RATE:
+            failure_signals.append(f"High bounce rate ({bounce_rate:.0%} > {MAX_BOUNCE_RATE:.0%}) — possible deliverability issue")
+        if open_rate > 0.50 and response_rate < 0.08:
+            failure_signals.append(f"Opened but ignored ({open_rate:.0%} open, {response_rate:.0%} reply) — content not compelling")
         if interviews < MIN_INTERVIEWS and response_rate >= MIN_RESPONSE_RATE:
             failure_signals.append(f"Not enough interviews scheduled ({interviews})")
 

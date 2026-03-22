@@ -17,10 +17,13 @@ const STATUS_CONFIG: Record<string, { icon: React.ElementType; border: string; b
 };
 
 export function WorkflowTimeline({ logs }: { logs: WorkflowLog[] }) {
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = containerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [logs.length]);
 
   return (
@@ -30,7 +33,7 @@ export function WorkflowTimeline({ logs }: { logs: WorkflowLog[] }) {
         <span className="text-[10px] font-mono text-zinc-600 tabular-nums">{logs.length} events</span>
       </div>
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar space-y-0.5 pr-1">
+      <div ref={containerRef} className="flex-1 overflow-y-auto custom-scrollbar space-y-0.5 pr-1">
         {logs.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-zinc-700">
             <div className="w-8 h-8 rounded-full border border-zinc-800 flex items-center justify-center mb-3">
@@ -80,7 +83,7 @@ export function WorkflowTimeline({ logs }: { logs: WorkflowLog[] }) {
             </div>
           );
         })}
-        <div ref={bottomRef} />
+
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ export function CandidateCards({ logs }: { logs: WorkflowLog[] }) {
 
   if (!decisionLog) return null;
 
-  const candidates = (decisionLog.data.scored_candidates || []).slice(0, 4);
+  const candidates = decisionLog.data.scored_candidates || [];
   if (candidates.length === 0) return null;
 
   return (
@@ -19,9 +19,10 @@ export function CandidateCards({ logs }: { logs: WorkflowLog[] }) {
       <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2 mb-4">
         <User size={14} />
         Candidates Scored
+        <span className="text-[10px] font-mono text-zinc-600 ml-auto">{candidates.length} matched</span>
       </h2>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
         {candidates.map((c: any, i: number) => {
           const score = c.score ?? 0;
           const scoreColor =

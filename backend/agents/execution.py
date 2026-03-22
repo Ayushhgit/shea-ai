@@ -19,6 +19,46 @@ IMPROVED_KEYWORDS = {"personalized", "custom", "tailored", "targeted", "individu
 
 CHANNEL_PROGRESSION = ["email", "linkedin", "referral"]
 
+# ── Distinct failure scenarios for richer demo ──────────────────────
+FAILURE_SCENARIOS = [
+    {
+        "name": "low_response_generic",
+        "response_rate_range": (0.02, 0.05),
+        "open_rate": 0.12,
+        "bounce_rate": 0.08,
+        "click_through_rate": 0.01,
+        "avg_response_time_hrs": 0,
+        "no_show_rate": 0.0,
+    },
+    {
+        "name": "high_bounce_rate",
+        "response_rate_range": (0.04, 0.06),
+        "open_rate": 0.18,
+        "bounce_rate": 0.42,
+        "click_through_rate": 0.02,
+        "avg_response_time_hrs": 0,
+        "no_show_rate": 0.0,
+    },
+    {
+        "name": "opened_but_ignored",
+        "response_rate_range": (0.03, 0.06),
+        "open_rate": 0.65,
+        "bounce_rate": 0.03,
+        "click_through_rate": 0.04,
+        "avg_response_time_hrs": 0,
+        "no_show_rate": 0.0,
+    },
+    {
+        "name": "high_no_show_rate",
+        "response_rate_range": (0.12, 0.18),
+        "open_rate": 0.55,
+        "bounce_rate": 0.05,
+        "click_through_rate": 0.10,
+        "avg_response_time_hrs": 48,
+        "no_show_rate": 0.55,
+    },
+]
+
 
 def _is_improved_strategy(strategy: str) -> bool:
     s = strategy.lower()
@@ -93,9 +133,18 @@ class ExecutionAgent:
         if is_improved:
             response_rate = round(float(random.uniform(*IMPROVED_RATE_RANGE)), 2)
             no_show_rate = round(float(random.uniform(0.05, 0.12)), 2)
+            open_rate = round(float(random.uniform(0.55, 0.78)), 2)
+            bounce_rate = round(float(random.uniform(0.01, 0.04)), 2)
+            click_through_rate = round(float(random.uniform(0.08, 0.18)), 2)
+            avg_response_time_hrs = round(float(random.uniform(2, 12)), 1)
         else:
-            response_rate = round(float(random.uniform(*GENERIC_RATE_RANGE)), 2)
-            no_show_rate = 0.0
+            scenario = random.choice(FAILURE_SCENARIOS)
+            response_rate = round(float(random.uniform(*scenario["response_rate_range"])), 2)
+            no_show_rate = scenario["no_show_rate"]
+            open_rate = scenario["open_rate"]
+            bounce_rate = scenario["bounce_rate"]
+            click_through_rate = scenario["click_through_rate"]
+            avg_response_time_hrs = scenario["avg_response_time_hrs"]
 
         responses_received = int(max(0, round(float(num_candidates * response_rate))))
         interviews = float(responses_received) if is_improved else 0.0
@@ -115,6 +164,10 @@ class ExecutionAgent:
                 "responses_received": responses_received,
                 "interviews_scheduled": interviews,
                 "no_show_rate": no_show_rate,
+                "open_rate": open_rate,
+                "bounce_rate": bounce_rate,
+                "click_through_rate": click_through_rate,
+                "avg_response_time_hrs": avg_response_time_hrs,
                 "strategy_used": strategy,
                 "channel": channel,
             },

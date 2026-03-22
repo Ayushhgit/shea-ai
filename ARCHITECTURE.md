@@ -34,31 +34,31 @@ SHEA (Self-Healing Enterprise Agent) is a **9-agent autonomous system** that exe
 │   State Machine · Audit Trail · WebSocket Logs · Compliance Gates    │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│  ┌───────────┐   ┌───────────┐   ┌────────────┐   ┌───────────┐    │
-│  │ RETRIEVAL │──>│ DECISION  │──>│ COMPLIANCE │──>│ EXECUTION │──┐ │
-│  │   Agent   │   │   Agent   │   │   Agent    │   │   Agent   │  │ │
-│  └───────────┘   └───────────┘   └────────────┘   └───────────┘  │ │
-│  Semantic match   Score & rank   EEOC/bias gate    Multi-channel  │ │
-│  via LLM          candidates     on scores+email   Email/LI/Ref  │ │
-│                                                                   │ │
-│                                                    ┌──────────┐   │ │
-│                                                    │  CRITIC  │<──┘ │
-│                                                    │  Agent   │     │
-│                                                    └────┬─────┘     │
-│                                                         │           │
-│                              ┌──────────────────────────┤           │
-│                         FAIL?│                     PASS?│           │
-│                    ┌─────────▼──┐              ┌────────▼────┐      │
-│                    │ DIAGNOSIS  │              │VERIFICATION │      │
-│                    │   Agent    │              │   (check)   │      │
-│                    └─────┬──────┘              └──────┬──────┘      │
-│                          │                           │              │
-│                    ┌─────▼──────┐              ┌─────▼──────┐      │
-│                    │  STRATEGY  │              │   MEMORY   │      │
-│                    │   Agent    │              │   (store)  │      │
-│                    └─────┬──────┘              └────────────┘      │
-│                          │                                         │
-│                          └──> Re-Execute with new strategy ──>     │
+│  ┌───────────┐   ┌───────────┐   ┌────────────┐   ┌───────────┐      │
+│  │ RETRIEVAL │──>│ DECISION  │──>│ COMPLIANCE │──>│ EXECUTION │──┐   │
+│  │   Agent   │   │   Agent   │   │   Agent    │   │   Agent   │  │   │
+│  └───────────┘   └───────────┘   └────────────┘   └───────────┘  │   │
+│  Semantic match   Score & rank   EEOC/bias gate    Multi-channel │   │
+│  via LLM          candidates     on scores+email   Email/LI/Ref  │   │
+│                                                                  │   │
+│                                                    ┌──────────┐  │   │
+│                                                    │  CRITIC  │<─┘   │
+│                                                    │  Agent   │      │
+│                                                    └────┬─────┘      │
+│                                                         │            │
+│                              ┌──────────────────────────┤            │
+│                         FAIL?│                     PASS?│            │
+│                    ┌─────────▼──┐              ┌────────▼────┐       │
+│                    │ DIAGNOSIS  │              │VERIFICATION │       │
+│                    │   Agent    │              │   (check)   │       │
+│                    └─────┬──────┘              └──────┬──────┘       │
+│                          │                           │               │
+│                    ┌─────▼──────┐              ┌─────▼──────┐        │
+│                    │  STRATEGY  │              │   MEMORY   │        │
+│                    │   Agent    │              │   (store)  │        │
+│                    └─────┬──────┘              └────────────┘        │
+│                          │                                           │
+│                          └──> Re-Execute with new strategy ──>       │
 │                                                                      │
 └──────────────────────────────────────────────────────────────────────┘
 ```
