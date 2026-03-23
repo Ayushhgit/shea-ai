@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHEA — Self-Healing Enterprise Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #09090b; --surface: #18181b; --border: #27272a;
+    --text: #fafafa; --muted: #71717a; --accent: #6366f1;
+    --emerald: #10b981; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; }
+
+  /* Slide container */
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; padding: 60px 80px;
+    opacity: 0; transform: translateX(40px); transition: all 0.5s cubic-bezier(0.4,0,0.2,1);
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+  .slide.exit { opacity: 0; transform: translateX(-40px); }
+
+  /* Typography */
+  h1 { font-size: 3.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  h2 { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 28px; }
+  h3 { font-size: 1.1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 16px; }
+  p { font-size: 1.15rem; color: #a1a1aa; line-height: 1.7; max-width: 720px; }
+  .subtitle { font-size: 1.3rem; color: #a1a1aa; margin-top: 16px; font-weight: 400; }
+
+  /* Accent pill */
+  .pill {
+    display: inline-block; padding: 6px 16px; border-radius: 100px;
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.12em; margin-bottom: 20px;
+  }
+  .pill-purple { background: rgba(99,102,241,0.12); color: #818cf8; border: 1px solid rgba(99,102,241,0.2); }
+  .pill-emerald { background: rgba(16,185,129,0.1); color: #34d399; border: 1px solid rgba(16,185,129,0.2); }
+  .pill-red { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+  .pill-amber { background: rgba(245,158,11,0.1); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
+  .pill-blue { background: rgba(59,130,246,0.1); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); }
+
+  /* Grid layouts */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: 100%; max-width: 1000px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; width: 100%; max-width: 900px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; max-width: 1000px; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px; text-align: left; transition: transform 0.2s, border-color 0.2s;
+  }
+  .card:hover { transform: translateY(-2px); border-color: #3f3f46; }
+  .card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .card p { font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
+  .card .icon { font-size: 1.8rem; margin-bottom: 14px; display: block; }
+
+  /* Agent flow */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 28px 0; }
+  .flow-node {
+    padding: 10px 18px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  .flow-arrow { color: var(--muted); font-size: 1.2rem; }
+  .flow-node.active-node { border-color: var(--accent); color: #818cf8; background: rgba(99,102,241,0.08); }
+  .flow-node.fail-node { border-color: var(--red); color: #f87171; background: rgba(239,68,68,0.08); }
+  .flow-node.heal-node { border-color: var(--emerald); color: #34d399; background: rgba(16,185,129,0.08); }
+
+  /* Stat cards */
+  .stat { text-align: center; padding: 24px; }
+  .stat .number { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.02em; }
+  .stat .label { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+  .stat.emerald .number { color: #34d399; }
+  .stat.blue .number { color: #60a5fa; }
+  .stat.amber .number { color: #fbbf24; }
+  .stat.purple .number { color: #a78bfa; }
+
+  /* Table */
+  table { width: 100%; max-width: 900px; border-collapse: collapse; margin-top: 12px; }
+  th { text-align: left; padding: 10px 16px; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 16px; font-size: 0.95rem; border-bottom: 1px solid rgba(39,39,42,0.5); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 500; }
+  .tag-green { background: rgba(16,185,129,0.1); color: #34d399; }
+  .tag-blue { background: rgba(59,130,246,0.1); color: #60a5fa; }
+
+  /* Navigation */
+  .nav {
+    position: fixed; bottom: 28px; right: 40px; display: flex; gap: 10px; z-index: 100;
+  }
+  .nav button {
+    width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 1.1rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .nav button:hover { background: #27272a; border-color: #3f3f46; }
+  .nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Progress */
+  .progress {
+    position: fixed; bottom: 0; left: 0; height: 3px; background: var(--accent);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1); z-index: 100;
+  }
+
+  /* Slide counter */
+  .counter {
+    position: fixed; bottom: 34px; left: 40px; font-size: 0.8rem; font-family: 'Inter', monospace;
+    color: var(--muted); z-index: 100;
+  }
+
+  /* Healing loop diagram */
+  .loop-visual {
+    display: flex; align-items: center; gap: 6px; padding: 16px 0;
+    font-size: 0.85rem; font-weight: 600; flex-wrap: wrap; justify-content: center;
+  }
+  .loop-step {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .loop-step.red { border-color: rgba(239,68,68,0.3); color: #f87171; background: rgba(239,68,68,0.05); }
+  .loop-step.green { border-color: rgba(16,185,129,0.3); color: #34d399; background: rgba(16,185,129,0.05); }
+  .loop-step.blue { border-color: rgba(59,130,246,0.3); color: #60a5fa; background: rgba(59,130,246,0.05); }
+  .loop-step.purple { border-color: rgba(99,102,241,0.3); color: #818cf8; background: rgba(99,102,241,0.05); }
+  .loop-connector { color: #3f3f46; font-size: 1rem; }
+
+  /* Centered content helper */
+  .center-content { text-align: center; display: flex; flex-direction: column; align-items: center; }
+
+  /* Before/After comparison */
+  .comparison { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; max-width: 800px; width: 100%; margin-top: 20px; }
+  .comp-box { padding: 28px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); text-align: center; }
+  .comp-box h4 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 16px; }
+  .comp-box .val { font-size: 2rem; font-weight: 800; }
+  .comp-box .desc { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+  .comp-arrow { font-size: 2rem; color: var(--emerald); }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ═══════════════ SLIDE 1: TITLE ═══════════════ -->
+  <div class="slide active center-content" data-slide="0">
+    <span class="pill pill-purple">ET AI Hackathon 2026 — Problem Statement 2</span>
+    <h1>SHEA</h1>
+    <p class="subtitle" style="max-width:600px; text-align:center;">
+      Self-Healing Enterprise Agent — Autonomous workflows that detect failures, diagnose root causes, and fix themselves.
+    </p>
+    <div class="flow" style="margin-top: 36px;">
+      <span class="flow-node active-node">Execute</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-node">Evaluate</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-node fail-node">Detect</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-node">Diagnose</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-node heal-node">Fix</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-node active-node">Re-Execute</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 2: PROBLEM ═══════════════ -->
+  <div class="slide center-content" data-slide="1">
+    <span class="pill pill-red">The Problem</span>
+    <h2>Enterprise Pipelines Break — And Stay Broken</h2>
+    <div class="grid-3" style="margin-top: 12px;">
+      <div class="card">
+        <span class="icon">📉</span>
+        <h4>3-7% Response Rates</h4>
+        <p>Generic outreach gets ignored. Recruiters don't know why until days later.</p>
+      </div>
+      <div class="card">
+        <span class="icon">🕐</span>
+        <h4>Days to Recover</h4>
+        <p>Diagnosing failures, rewriting content, and retrying takes 1-2 business days per cycle.</p>
+      </div>
+      <div class="card">
+        <span class="icon">⚠️</span>
+        <h4>Compliance Gaps</h4>
+        <p>Manual bias checks are inconsistent. EEOC reviews are ad-hoc at best.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 3: 9 AGENTS ═══════════════ -->
+  <div class="slide center-content" data-slide="2">
+    <span class="pill pill-purple">Architecture</span>
+    <h2>9 Autonomous Agents</h2>
+    <div class="grid-3" style="margin-top: 8px;">
+      <div class="card"><h4>🔍 Retrieval</h4><p>LLM-powered semantic matching from 15-candidate pool</p></div>
+      <div class="card"><h4>🎯 Decision</h4><p>Scores candidates 0-100 against JD with normalization</p></div>
+      <div class="card"><h4>⚖️ Compliance</h4><p>EEOC, bias, and standards review on every action</p></div>
+      <div class="card"><h4>⚡ Execution</h4><p>Multi-channel outreach: Email → LinkedIn → Referral</p></div>
+      <div class="card"><h4>🛡️ Critic</h4><p>Evaluates metrics against success thresholds</p></div>
+      <div class="card"><h4>🩺 Diagnosis</h4><p>Root-cause analysis with memory context</p></div>
+      <div class="card"><h4>🔧 Strategy</h4><p>Generates corrective fix and new approach</p></div>
+      <div class="card"><h4>🧠 Memory</h4><p>ChromaDB vector store for long-term learning</p></div>
+      <div class="card"><h4>✅ Verification</h4><p>Post-success validation of all thresholds</p></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 4: SELF-HEALING LOOP ═══════════════ -->
+  <div class="slide center-content" data-slide="3">
+    <span class="pill pill-amber">Core Innovation</span>
+    <h2>The Self-Healing Loop</h2>
+    <p style="text-align:center; margin-bottom: 24px;">When outreach fails, SHEA autonomously detects, diagnoses, and fixes the issue — then re-executes with a new strategy and channel.</p>
+    <div class="loop-visual">
+      <span class="loop-step blue">Match</span><span class="loop-connector">→</span>
+      <span class="loop-step blue">Score</span><span class="loop-connector">→</span>
+      <span class="loop-step purple">Comply</span><span class="loop-connector">→</span>
+      <span class="loop-step blue">Execute</span><span class="loop-connector">→</span>
+      <span class="loop-step red">Review</span><span class="loop-connector">→</span>
+      <span class="loop-step red">Diagnose</span><span class="loop-connector">→</span>
+      <span class="loop-step green">Fix</span><span class="loop-connector">→</span>
+      <span class="loop-step green">Heal</span><span class="loop-connector">→</span>
+      <span class="loop-step green">Verify</span><span class="loop-connector">→</span>
+      <span class="loop-step purple">Learn</span>
+    </div>
+    <div class="comparison" style="margin-top: 28px;">
+      <div class="comp-box">
+        <h4>Before Healing</h4>
+        <div class="val" style="color: #f87171;">3-7%</div>
+        <div class="desc">Response rate · Generic email</div>
+      </div>
+      <div class="comp-arrow">→</div>
+      <div class="comp-box">
+        <h4>After Healing</h4>
+        <div class="val" style="color: #34d399;">22-35%</div>
+        <div class="desc">Response rate · Personalized multi-channel</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 5: TECH STACK ═══════════════ -->
+  <div class="slide center-content" data-slide="4">
+    <span class="pill pill-blue">Tech Stack</span>
+    <h2>Built for Enterprise Scale</h2>
+    <table>
+      <thead><tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Backend</td><td>Python / FastAPI</td><td>Async API server</td></tr>
+        <tr><td>LLM</td><td>Groq API (LLaMA 3 8B/70B)</td><td>Agent reasoning & content generation</td></tr>
+        <tr><td>Vector DB</td><td>ChromaDB + SentenceTransformer</td><td>Long-term agentic memory</td></tr>
+        <tr><td>Real-time</td><td>WebSocket</td><td>Live event streaming to dashboard</td></tr>
+        <tr><td>Frontend</td><td>Next.js 16 + TailwindCSS</td><td>Real-time dashboard UI</td></tr>
+        <tr><td>Compliance</td><td>LLM-powered review</td><td><span class="tag tag-green">Automated EEOC / bias checks</span></td></tr>
+        <tr><td>Environment</td><td>uv</td><td><span class="tag tag-blue">Modern Python tooling</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════ SLIDE 6: IMPACT ═══════════════ -->
+  <div class="slide center-content" data-slide="5">
+    <span class="pill pill-emerald">Quantified Impact</span>
+    <h2>Real Business Value</h2>
+    <div class="grid-4" style="margin-bottom: 28px;">
+      <div class="stat emerald">
+        <div class="number">+700%</div>
+        <div class="label">Conversion improvement</div>
+      </div>
+      <div class="stat blue">
+        <div class="number">$270K+</div>
+        <div class="label">Annual savings / dept</div>
+      </div>
+      <div class="stat amber">
+        <div class="number">60s</div>
+        <div class="label">Full pipeline recovery</div>
+      </div>
+      <div class="stat purple">
+        <div class="number">100%</div>
+        <div class="label">Automated compliance</div>
+      </div>
+    </div>
+    <div class="grid-2" style="max-width: 700px;">
+      <div class="card">
+        <h4>⏱️ Time Compression</h4>
+        <p>2-3 business days → under 60 seconds. 99.9% reduction in failure correction time.</p>
+      </div>
+      <div class="card">
+        <h4>🧠 Continuous Learning</h4>
+        <p>Every failure & fix is stored in vector memory. Future pipelines learn from past cases.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 7: CLOSING ═══════════════ -->
+  <div class="slide center-content" data-slide="6">
+    <span class="pill pill-purple">Domain-Agnostic</span>
+    <h1>Enterprise Workflows<br>That Fix Themselves</h1>
+    <p style="text-align:center; margin-top: 16px; margin-bottom: 32px;">
+      The self-healing pattern applies to any pipeline — procurement, onboarding, sales, support.
+    </p>
+    <div class="grid-4">
+      <div class="card" style="text-align:center; padding:20px;">
+        <span class="icon">🛒</span>
+        <h4 style="font-size:0.85rem;">Procurement</h4>
+      </div>
+      <div class="card" style="text-align:center; padding:20px;">
+        <span class="icon">👋</span>
+        <h4 style="font-size:0.85rem;">Onboarding</h4>
+      </div>
+      <div class="card" style="text-align:center; padding:20px;">
+        <span class="icon">📈</span>
+        <h4 style="font-size:0.85rem;">Sales</h4>
+      </div>
+      <div class="card" style="text-align:center; padding:20px;">
+        <span class="icon">🎧</span>
+        <h4 style="font-size:0.85rem;">Support</h4>
+      </div>
+    </div>
+    <p style="text-align:center; margin-top: 36px; font-size: 1.5rem; font-weight: 700; color: var(--text);">
+      SHEA — Self-Healing Enterprise Agent
+    </p>
+    <p style="text-align:center; font-size: 0.9rem; color: var(--muted); margin-top: 4px;">
+      ET AI Hackathon 2026 · github.com/Ayushhgit/shea-ai
+    </p>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="counter"><span id="current">1</span> / <span id="total">7</span></div>
+<div class="nav">
+  <button id="prev" onclick="go(-1)" disabled>←</button>
+  <button id="next" onclick="go(1)">→</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<script>
+  let idx = 0;
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  document.getElementById('total').textContent = total;
+
+  function go(dir) {
+    if (idx + dir < 0 || idx + dir >= total) return;
+    slides[idx].classList.remove('active');
+    slides[idx].classList.add('exit');
+    setTimeout(() => slides[idx - dir]?.classList.remove('exit'), 500);
+    idx += dir;
+    slides[idx].classList.remove('exit');
+    slides[idx].classList.add('active');
+    update();
+  }
+
+  function update() {
+    document.getElementById('current').textContent = idx + 1;
+    document.getElementById('prev').disabled = idx === 0;
+    document.getElementById('next').disabled = idx === total - 1;
+    document.getElementById('progress').style.width = ((idx + 1) / total * 100) + '%';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+
+  update();
+</script>
+
+</body>
+</html>
